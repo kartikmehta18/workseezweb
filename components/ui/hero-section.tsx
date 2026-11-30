@@ -14,43 +14,89 @@ import Image from "next/image";
 import visualeezShot from "@/public/visualeez.png";
 import { useReducedMotion } from "motion/react";
 import { ArrowUpRight, Forward, Heart, MessageCircle } from "lucide-react";
+import { AuthorAvatar } from "@/components/ui/author-avatar";
 import BookCallButton from "@/components/ui/book-call-button";
 import { SlideMedia, slides, type Slide } from "@/components/ui/slide-media";
 
 /* Brand colours live in app/globals.css (bg-brand-navy = #061128, …). */
 
-/** 5140000 → "5.1M", 612000 → "612K". */
+/** 5140000 → "5.1M", 612000 → "612K", 1480 → "1.5K". */
 function compact(n: number) {
   if (n >= 1e6) return `${(n / 1e6).toFixed(1).replace(/\.0$/, "")}M`;
-  if (n >= 1e3) return `${Math.round(n / 1e3)}K`;
+  if (n >= 1e4) return `${Math.round(n / 1e3)}K`;
+  if (n >= 1e3) return `${(n / 1e3).toFixed(1).replace(/\.0$/, "")}K`;
   return String(Math.round(n));
 }
 
 type Post = {
-  handle: string;
+  /** Shown as written: "@handle" or a person's name. */
+  author: string;
+  /** Profile picture; the author's initial is shown without one. */
+  avatar?: string;
   platform: string;
   slide: Slide;
   caption: string;
   tags: string;
-  views: number;
   likes: number;
   comments: number;
-  shares: number;
+  /** Not shown publicly on these posts; hidden on the card when left out. */
+  views?: number;
+  shares?: number;
 };
 
-// Sample work. Swap the numbers for real campaign results when you have them.
+const denisPanjuta = { author: "Denis Panjuta", platform: "LinkedIn" };
+
+// Deck order: the first post is on top when the page loads.
 const posts: Post[] = [
-  { handle: "workseez", platform: "LinkedIn", slide: slides.aiAgents, caption: "AI agent vs agentic AI, explained in one cartoon", tags: "#ai #agents", views: 2_410_000, likes: 318_000, comments: 3_100, shares: 12_000 },
-  { handle: "workseez", platform: "LinkedIn", slide: slides.mcp, caption: "10 MCP concepts every AI builder should know", tags: "#mcp #aitools", views: 5_140_000, likes: 612_000, comments: 8_400, shares: 41_000 },
-  { handle: "workseez", platform: "LinkedIn", slide: slides.governance, caption: "Deploying AI agents safely: the terms to know", tags: "#aigovernance #agenticai", views: 3_620_000, likes: 441_000, comments: 5_200, shares: 26_000 },
-  { handle: "workseez", platform: "LinkedIn", slide: slides.repos, caption: "10 best AI agent repositories for Claude Code", tags: "#claudecode #github", views: 4_230_000, likes: 530_000, comments: 7_700, shares: 33_000 },
-  { handle: "workseez", platform: "LinkedIn", slide: slides.chatbot, caption: "How an AI chatbot is made, start to finish", tags: "#llm #chatbots", views: 1_840_000, likes: 204_000, comments: 2_600, shares: 9_100 },
+  // Sample numbers. Swap these three for real campaign results when you have them.
+  { ...denisPanjuta, slide: slides.mcp, caption: "10 MCP concepts every AI builder should know", tags: "#mcp #aitools", views: 5_140_000, likes: 612_000, comments: 8_400, shares: 41_000 },
+  { ...denisPanjuta, slide: slides.governance, caption: "Deploying AI agents safely: the terms to know", tags: "#aigovernance #agenticai", views: 3_620_000, likes: 441_000, comments: 5_200, shares: 26_000 },
+  { ...denisPanjuta, slide: slides.repos, caption: "10 best AI agent repositories for Claude Code", tags: "#claudecode #github", views: 4_230_000, likes: 530_000, comments: 7_700, shares: 33_000 },
+
+  // Published posts, each under its source link. Likes and comments are the public counts on 30 Nov 2026.
+  // https://www.instagram.com/reel/Db8dTtUtAbW/
+  { author: "@chandukongara.ai", platform: "Instagram", slide: slides.reelRag, caption: "RAG explained in 60 seconds", tags: "#rag #llm", likes: 25_249, comments: 3_843 },
+  // https://www.linkedin.com/feed/update/urn:li:share:7495824724292354048
+  { author: "Matthew Coombs", platform: "LinkedIn", slide: slides.enterpriseAi, caption: "The enterprise AI architecture, layer by layer", tags: "#enterpriseai #aiagents", likes: 1_480, comments: 200 },
+  // https://www.linkedin.com/feed/update/urn:li:share:7529557074154860544
+  { author: "Nikita Chepuri", platform: "LinkedIn", slide: slides.pmVsAiPm, caption: "Product Manager vs AI Product Manager", tags: "#productmanagement #ai", likes: 675, comments: 94 },
+  // https://www.instagram.com/reel/Dbnv5-XNvG2/
+  { author: "@chandukongara.ai", platform: "Instagram", slide: slides.reelJobs, caption: "Find jobs, build your resume, prep for interviews", tags: "#jobsearch #resumetips", likes: 31_852, comments: 21_330 },
+  // https://www.linkedin.com/feed/update/urn:li:share:7530985920527769601
+  { author: "Oun Muhammad", platform: "LinkedIn", slide: slides.dataAnalyst, caption: "The data analyst career staircase", tags: "#dataanalyst #careers", likes: 767, comments: 82 },
+  // https://www.linkedin.com/feed/update/urn:li:share:7458122433053679617
+  { author: "Nick Tudor", platform: "LinkedIn", slide: slides.aiSecurity, caption: "AI Security 101 in a nutshell", tags: "#aisecurity #ai", likes: 147, comments: 23 },
+  // https://www.instagram.com/reel/DfkvfXQSU80/
+  { author: "@elevatedecodes", platform: "Instagram", slide: slides.reelSql, caption: "How a SQL query really runs", tags: "#sql #dataengineering", likes: 1_532, comments: 6 },
+  // https://www.linkedin.com/feed/update/urn:li:share:7529231410633670657
+  { author: "Aman Goyal", platform: "LinkedIn", slide: slides.pmTechStack, caption: "The PM tech stack vs the AI PM tech stack", tags: "#productmanagement #aipm", likes: 401, comments: 60 },
+  // https://www.linkedin.com/feed/update/urn:li:share:7522184705186680832
+  { author: "Abhisek Sahu", platform: "LinkedIn", slide: slides.dataEngineering, caption: "Best YouTube channels for data engineering", tags: "#dataengineering #learning", likes: 690, comments: 70 },
+  // https://www.instagram.com/reel/DgNfSfgp55u/
+  { author: "@dataelevate_engineer", platform: "Instagram", slide: slides.reelDataEngineer, caption: "The cost to become a data engineer in 2026-27", tags: "#dataengineer #sql", likes: 644, comments: 578 },
+  // https://www.linkedin.com/feed/update/urn:li:share:7511459703479132160
+  { author: "Nick Tudor", platform: "LinkedIn", slide: slides.smartFactory, caption: "The smart factory staircase", tags: "#smartfactory #automation", likes: 527, comments: 65 },
+  // https://www.linkedin.com/feed/update/urn:li:share:7511433891975671808
+  { author: "Greg Coquillo", platform: "LinkedIn", slide: slides.claudeCodeSetup, caption: "Set up Claude Code in 30 minutes", tags: "#claudecode #aicoding", likes: 527, comments: 110 },
+  // https://www.linkedin.com/feed/update/urn:li:share:7524032369234694144
+  { author: "Sumit Gupta", platform: "LinkedIn", slide: slides.genAiRoadmap, caption: "The GenAI engineering roadmap, simplified", tags: "#genai #aiengineering", likes: 602, comments: 112 },
+  // https://www.linkedin.com/feed/update/urn:li:share:7521230222583705600
+  { author: "Sohan Sethi", platform: "LinkedIn", slide: slides.dataAnalyticsYoutube, caption: "25 YouTube channels to learn data analytics", tags: "#dataanalytics #learning", likes: 959, comments: 67 },
+  // https://www.linkedin.com/feed/update/urn:li:share:7518337376398565377
+  { author: "Greg Coquillo", platform: "LinkedIn", slide: slides.aiMath, caption: "AI math, explained without the overwhelm", tags: "#machinelearning #mathematics", likes: 344, comments: 64 },
+  // https://www.linkedin.com/feed/update/urn:li:share:7528768502091075585
+  { author: "Sumit Gupta", platform: "LinkedIn", slide: slides.databricks, caption: "The Databricks mastery guide", tags: "#databricks #dataengineering", likes: 363, comments: 75 },
+  // https://www.linkedin.com/feed/update/urn:li:share:7533121404674785280
+  { author: "Ahmed Ullah Quadri Syed", platform: "LinkedIn", slide: slides.cloudAiStack, caption: "The modern cloud + AI engineering tech stack", tags: "#cloud #aiengineering", likes: 93, comments: 75 },
 ];
 
 type Tile = { slide: Slide; label: string };
 
-const tileLabels = ["ai.agents", "mcp.concepts", "ai.governance", "claude.code", "ai.chatbots", "agentic.ai", "ai.tools", "llm.basics"];
-const initialTiles: Tile[] = tileLabels.map((label, i) => ({ slide: posts[i % posts.length].slide, label }));
+const toTile = (post: Post): Tile => ({ slide: post.slide, label: post.author });
+
+// Every post once, starting halfway through so the wall doesn't open on the same posts as the deck.
+const half = Math.floor(posts.length / 2);
+const initialTiles: Tile[] = [...posts.slice(half), ...posts.slice(0, half)].map(toTile);
 
 /* ------------------------------ Motion constants ------------------------------ */
 
@@ -152,11 +198,11 @@ function PostCard({
               </i>
             ))}
           </div>
-          <div className="flex items-center font-semibold tracking-[-0.01em]" style={{ gap: 9 * K, marginTop: 12 * K, fontSize: 15 * K }}>
+          <div className="flex items-center font-semibold tracking-[-0.01em] [text-shadow:0_1px_4px_rgba(0,0,0,.55)]" style={{ gap: 9 * K, marginTop: 12 * K, fontSize: 15 * K }}>
             <span className="relative flex-none overflow-hidden rounded-full border-white bg-white" style={{ width: 34 * K, height: 34 * K, borderWidth: 2 * K }}>
-              <Image src="/logo.jpeg" alt="" fill sizes="34px" draggable={false} className="object-cover" />
+              <AuthorAvatar author={post.author} avatar={post.avatar} />
             </span>
-            <span className="truncate">@{post.handle}</span>
+            <span className="truncate">{post.author}</span>
             <span className="ml-auto whitespace-nowrap rounded-full bg-white/22 backdrop-blur-md" style={{ fontSize: 12 * K, padding: `${5 * K}px ${10 * K}px` }}>
               {post.platform}
             </span>
@@ -168,24 +214,29 @@ function PostCard({
             { Icon: Heart, value: post.likes },
             { Icon: MessageCircle, value: post.comments },
             { Icon: Forward, value: post.shares },
-          ].map(({ Icon, value }, i) => (
-            <span key={i} className="flex flex-col items-center" style={{ gap: 3 * K }}>
-              <Icon className="fill-white drop-shadow-[0_2px_4px_rgba(0,0,0,.35)]" strokeWidth={0} style={{ width: 28 * K, height: 28 * K }} />
-              {compact(value)}
-            </span>
-          ))}
+          ].map(
+            ({ Icon, value }, i) =>
+              value !== undefined && (
+                <span key={i} className="flex flex-col items-center" style={{ gap: 3 * K }}>
+                  <Icon className="fill-white drop-shadow-[0_2px_4px_rgba(0,0,0,.35)]" strokeWidth={0} style={{ width: 28 * K, height: 28 * K }} />
+                  {compact(value)}
+                </span>
+              ),
+          )}
         </div>
 
         <div className="absolute" style={{ left: 18 * K, right: 60 * K, bottom: 20 * K }}>
-          <span
-            className="inline-flex items-center rounded-full bg-black/45 font-semibold backdrop-blur-md"
-            style={{ gap: 6 * K, marginBottom: 10 * K, fontSize: 13 * K, padding: `${5 * K}px ${10 * K}px ${5 * K}px ${8 * K}px` }}
-          >
-            <svg viewBox="0 0 12 12" width={11 * K} height={11 * K} aria-hidden>
-              <path d="M3 1.6v8.8L10.4 6z" fill="#fff" />
-            </svg>
-            {compact(post.views)} views
-          </span>
+          {post.views !== undefined && (
+            <span
+              className="inline-flex items-center rounded-full bg-black/45 font-semibold backdrop-blur-md"
+              style={{ gap: 6 * K, marginBottom: 10 * K, fontSize: 13 * K, padding: `${5 * K}px ${10 * K}px ${5 * K}px ${8 * K}px` }}
+            >
+              <svg viewBox="0 0 12 12" width={11 * K} height={11 * K} aria-hidden>
+                <path d="M3 1.6v8.8L10.4 6z" fill="#fff" />
+              </svg>
+              {compact(post.views)} views
+            </span>
+          )}
           <div className="font-semibold leading-[1.22] tracking-[-0.01em]" style={{ fontSize: 17 * K }}>{post.caption}</div>
           <div className="font-semibold text-sky-200" style={{ marginTop: 7 * K, fontSize: 14 * K }}>{post.tags}</div>
         </div>
@@ -242,7 +293,7 @@ function FlyingCard({ flyer, instant, onDone }: { flyer: Flyer; instant: boolean
 
 function SwipeStage({ className }: { className: string }) {
   const reduceMotion = useReducedMotion() ?? false;
-  const [top, setTop] = useState(1);
+  const [top, setTop] = useState(0);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [flyers, setFlyers] = useState<Flyer[]>([]);
   const [tiles, setTiles] = useState<Tile[]>(initialTiles);
@@ -331,7 +382,7 @@ function SwipeStage({ className }: { className: string }) {
   );
 
   const land = useCallback((f: Flyer) => {
-    setTiles((list) => list.map((t, i) => (i === f.tile ? { slide: f.post.slide, label: f.post.handle } : t)));
+    setTiles((list) => list.map((t, i) => (i === f.tile ? toTile(f.post) : t)));
     setFlyers((list) => list.filter((x) => x.id !== f.id));
   }, []);
 
@@ -387,9 +438,9 @@ function SwipeStage({ className }: { className: string }) {
               className="relative flex-none overflow-hidden rounded-[22px] bg-white ring-1 ring-slate-200"
               style={{ width: TILE_W, height: TILE_H }}
             >
-              <SlideMedia slide={tile.slide} alt={copy === 0 ? `@${tile.label}` : ""} sizes={`${TILE_W}px`} fit="object-contain object-top" />
+              <SlideMedia slide={tile.slide} alt={copy === 0 ? tile.label : ""} sizes={`${TILE_W}px`} fit="object-contain object-top" />
               <span className="absolute left-2.5 top-2.5 whitespace-nowrap rounded-full bg-brand-navy/45 px-2.5 py-[5px] text-[13px] font-semibold text-white backdrop-blur-[6px]">
-                @{tile.label}
+                {tile.label}
               </span>
             </div>
           )),

@@ -3,19 +3,39 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion, useInView, useReducedMotion, useSpring } from "motion/react";
-import { BadgeCheck, Heart, MessageCircle, Send, TrendingUp } from "lucide-react";
+import { Heart, MessageCircle, Send, TrendingUp } from "lucide-react";
 import SectionBadge from "@/components/ui/section-badge";
 import BookCallButton from "@/components/ui/book-call-button";
-import { SlideMedia, slides } from "@/components/ui/slide-media";
+import { AuthorAvatar } from "@/components/ui/author-avatar";
+import { SlideMedia, slides, type Slide } from "@/components/ui/slide-media";
 
 /* "We focus on results" — copy on the left, a phone that swipes through reels on the right. */
 
-// Same post samples as the hero, so the browser already has them cached.
-const reels = [
-  { slide: slides.mcp, caption: "10 MCP concepts every AI builder should know", likes: "612K", comments: "8.4K" },
-  { slide: slides.aiAgents, caption: "AI agent vs agentic AI, explained in one cartoon", likes: "318K", comments: "3.1K" },
-  { slide: slides.chatbot, caption: "How an AI chatbot is made, start to finish", likes: "204K", comments: "2.6K" },
-  { slide: slides.repos, caption: "10 best AI agent repositories for Claude Code", likes: "530K", comments: "7.7K" },
+type ReelItem = {
+  author: string;
+  /** Profile picture; the author's initial is shown without one. */
+  avatar?: string;
+  slide: Slide;
+  caption: string;
+  /** Leave out when the post hides its like count. */
+  likes?: string;
+  comments: string;
+};
+
+const reels: ReelItem[] = [
+  // Reels only. Each is under its source link. Likes and comments are the public counts on 30 Nov 2026.
+  // https://www.instagram.com/reel/DeuL8TETp2x/
+  { author: "karuparti.ai", slide: slides.reelMicrosoft, caption: "15 Microsoft AI tools and open source projects", comments: "63" },
+  // https://www.instagram.com/reel/DgQCjfOzP6a/
+  { author: "aiswaryavenkitesh", slide: slides.reelRoadmap, caption: "AI mastery roadmap, from zero to hero", likes: "819", comments: "653" },
+  // https://www.instagram.com/reel/Dc_dm1LhH6J/
+  { author: "nikita.chepuri", slide: slides.reelCertifications, caption: "AI certifications every job seeker must have in 2026", likes: "1.4K", comments: "593" },
+  // https://www.instagram.com/reel/DcytJPaTdoC/
+  { author: "karuparti.ai", slide: slides.reelRoleSkills, caption: "Master the right skills for the role you want", likes: "6.4K", comments: "91" },
+  // https://www.instagram.com/reel/Df3IZfQN0IU/
+  { author: "elevatedecodes", slide: slides.reelPipeline, caption: "Your first data analytics pipeline using Python", likes: "4.5K", comments: "9" },
+  // https://www.instagram.com/reel/DgNfSfgp55u/
+  { author: "dataelevate_engineer", slide: slides.reelDataEngineer, caption: "The cost to become a data engineer in 2026-27", likes: "644", comments: "578" },
 ];
 
 const SWIPE_MS = 2800;
@@ -49,10 +69,10 @@ function StatusBar() {
   );
 }
 
-function Reel({ reel, play }: { reel: (typeof reels)[number]; play: boolean }) {
+function Reel({ reel, play }: { reel: ReelItem; play: boolean }) {
   return (
     <>
-      {/* Blurred copy fills the tall screen; the 4:5 post sits sharp on top, like Reels does. */}
+      {/* Blurred copy fills the tall screen; the post sits sharp on top, like Reels does. */}
       <Image src={reel.slide.poster} alt="" fill sizes="96px" aria-hidden className="scale-125 object-cover opacity-70 blur-2xl" />
       <div className="absolute inset-0 bg-brand-navy/35" />
       <SlideMedia slide={reel.slide} alt={reel.caption} play={play} sizes="280px" fit="object-contain object-[50%_44%]" />
@@ -60,17 +80,18 @@ function Reel({ reel, play }: { reel: (typeof reels)[number]; play: boolean }) {
 
       <div className="absolute bottom-6 left-4 right-14 text-white">
         <div className="flex items-center gap-2 text-[13px] font-semibold">
-          <Image src="/logo.jpeg" alt="" width={26} height={26} className="size-[26px] rounded-full ring-1 ring-white/70" />
-          workseez
-          <BadgeCheck className="size-4 fill-sky-500 text-white" />
-          <span className="ml-1 rounded-md border border-white/60 px-1.5 py-0.5 text-[10px] font-medium">Follow</span>
+          <span className="relative size-[26px] flex-none overflow-hidden rounded-full ring-1 ring-white/70">
+            <AuthorAvatar author={reel.author} avatar={reel.avatar} />
+          </span>
+          <span className="truncate">{reel.author}</span>
+          <span className="ml-1 flex-none rounded-md border border-white/60 px-1.5 py-0.5 text-[10px] font-medium">Follow</span>
         </div>
         <p className="mt-2 text-[12px] leading-[1.35] text-white/90">{reel.caption}</p>
       </div>
       <div className="absolute bottom-7 right-3 flex flex-col items-center gap-4 text-[10px] font-semibold text-white">
         <span className="flex flex-col items-center gap-0.5">
           <Heart className="size-[22px] fill-white" strokeWidth={0} />
-          {reel.likes}
+          {reel.likes ?? "Like"}
         </span>
         <span className="flex flex-col items-center gap-0.5">
           <MessageCircle className="size-[22px] fill-white" strokeWidth={0} />
@@ -83,8 +104,12 @@ function Reel({ reel, play }: { reel: (typeof reels)[number]; play: boolean }) {
 }
 
 function PhoneScreen({ index, play }: { index: number; play: boolean }) {
+  const next = reels[(index + 1) % reels.length];
+
   return (
     <div className="relative h-full w-full overflow-hidden rounded-[42px] bg-brand-navy">
+      {/* Loads the next reel's still early so it doesn't slide in blank. */}
+      {play && <Image key={next.slide.poster} src={next.slide.poster} alt="" fill sizes="280px" loading="eager" aria-hidden className="opacity-0" />}
       {/* Each reel slides up from below as the previous one leaves through the top. */}
       <AnimatePresence initial={false}>
         <motion.div

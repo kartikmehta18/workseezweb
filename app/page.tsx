@@ -7,6 +7,7 @@ import ServicesSection from "@/components/ui/services-section";
 import ProcessSection from "@/components/ui/process-section";
 import ComparisonSection from "@/components/ui/comparison-section";
 import PricingSection from "@/components/ui/pricing-section";
+import GlobalClientsSection from "@/components/ui/global-clients-section";
 import FaqSection from "@/components/ui/faq-section";
 import SiteFooter from "@/components/ui/site-footer";
 
@@ -22,6 +23,7 @@ export default function Home() {
       <ProcessSection />
       <ComparisonSection />
       <PricingSection />
+      <GlobalClientsSection />
       <FaqSection />
       <SiteFooter />
     </main>

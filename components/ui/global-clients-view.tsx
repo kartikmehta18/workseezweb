@@ -36,11 +36,11 @@ export default function GlobalClientsView({
           Across The <span className="text-brand-red">World</span>
         </h2>
         <p className="mt-3.5 max-w-[470px] text-[17px] leading-[1.35] text-slate-600">
-          Creators, founders and AI leaders who trust us with their content. Hover a pin to meet them.
+          Creators, AI engineers, CEOs, CFOs, founders, data analysts and AI leaders who trust us with their content.
         </p>
         <p className="mt-8 flex items-center gap-6 text-[15px] text-slate-600">
           <span>
-            <strong className="text-[22px] font-semibold tracking-[-0.03em] text-brand-navy">{clients.length}+</strong> clients
+            <strong className="text-[22px] font-semibold tracking-[-0.03em] text-brand-navy">50+</strong> clients
           </span>
           <span aria-hidden className="h-5 w-px bg-slate-200" />
           <span>

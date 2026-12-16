@@ -36,6 +36,7 @@ const clients: Client[] = [
   },
   { name: "Superhuman" },
   { name: "Capital One" },
+  { name: "J.P. Morgan" },
 ];
 
 // Repeat the list so each half of a row is wider than any screen.

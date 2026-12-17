@@ -129,7 +129,8 @@ function LinkedInCard({ url }: { url: string }) {
 
 /* ------------------------------------ Row ------------------------------------ */
 
-function ResultRow({ children }: { children: ReactNode }) {
+/** Horizontal, swipeable row of cards with arrow buttons and edge fades. Also used on the Work page. */
+export function ResultRow({ children }: { children: ReactNode }) {
   const reduceMotion = useReducedMotion();
   const track = useRef<HTMLDivElement>(null);
   // Whether there is more to scroll toward each side; drives the arrows and edge fades.

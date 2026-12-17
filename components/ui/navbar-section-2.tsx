@@ -69,7 +69,7 @@ const VISUALEEZ_URL = "https://visualeez.com";
 // Paths start with "/" so they also work from other pages (e.g. /contact).
 const navItems: NavItem[] = [
   { label: "Home", href: "/" },
-  { label: "Work", href: "/#results" },
+  { label: "Work", href: "/work" },
   { label: "Products", panelId: "products" },
   { label: "Services", panelId: "solutions" },
   { label: "About", href: "/#comparison" },

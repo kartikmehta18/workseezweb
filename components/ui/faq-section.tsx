@@ -9,8 +9,10 @@ import BookCallButton from "@/components/ui/book-call-button";
 
 /* "Got questions? We've got answers." — intro on the left, accordion on the right. */
 
+export type Faq = { q: string; a: string };
+
 // Draft answers — check they match how Workseez actually works before launch.
-const faqs = [
+const homeFaqs: Faq[] = [
   {
     q: "Which platforms do you work with?",
     a: "Instagram, LinkedIn and X. We plan, create and post for each one, and shape every format to how people actually use that platform.",
@@ -70,7 +72,10 @@ function FaqItem({ q, a, open, onToggle }: { q: string; a: string; open: boolean
   );
 }
 
-export default function FaqSection() {
+const HOME_INTRO = "Common questions about how we work and what to expect. Everything you need to know before getting started with us.";
+
+/** Defaults to the home page questions; other pages (e.g. /work) pass their own. */
+export default function FaqSection({ faqs = homeFaqs, intro = HOME_INTRO }: { faqs?: Faq[]; intro?: string }) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const reduceMotion = useReducedMotion();
   const rise = (delay = 0) =>
@@ -93,9 +98,7 @@ export default function FaqSection() {
             <br />
             <span className="text-brand-red">We&rsquo;ve Got Answers.</span>
           </h2>
-          <p className="mt-5 max-w-[470px] text-[17px] leading-[1.35] text-slate-600">
-            Common questions about how we work and what to expect. Everything you need to know before getting started with us.
-          </p>
+          <p className="mt-5 max-w-[470px] text-[17px] leading-[1.35] text-slate-600">{intro}</p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <BookCallButton />
             <Link

@@ -19,9 +19,10 @@
 
   /* Hero animations */
   --animate-story-fill: story-fill 2.6s linear forwards;
+  /* Scales instead of animating width, so the bar never triggers layout. */
   @keyframes story-fill {
-    from { width: 0%; }
-    to { width: 100%; }
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
   }
 
   /* Platforms section: rows drift in opposite directions (duration set inline) */

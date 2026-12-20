@@ -14,11 +14,11 @@ const jumpLinks = [
 
 export default function WorkHeroSection() {
   const reduceMotion = useReducedMotion();
-  const rise = (delay = 0) =>
+  const rise = (delay = 0, fade = true) =>
     reduceMotion
       ? {}
       : {
-          initial: { opacity: 0, y: 24 },
+          initial: fade ? { opacity: 0, y: 24 } : { y: 24 },
           animate: { opacity: 1, y: 0 },
           transition: { duration: 0.8, delay, ease: [0.2, 0.8, 0.2, 1] as const },
         };
@@ -32,7 +32,8 @@ export default function WorkHeroSection() {
         <motion.div {...rise()}>
           <SectionBadge icon={Briefcase}>Portfolio</SectionBadge>
         </motion.div>
-        <motion.h1 {...rise(0.05)} className="mt-6 text-[48px] font-semibold leading-[1] tracking-[-0.045em] md:text-[72px]">
+        {/* The heading only slides (no fade), so it is visible from the first paint instead of waiting for JavaScript. */}
+        <motion.h1 {...rise(0.05, false)} className="mt-6 text-[48px] font-semibold leading-[1] tracking-[-0.045em] md:text-[72px]">
           Our <span className="text-brand-red">Work</span>
         </motion.h1>
         <motion.p {...rise(0.1)} className="mt-6 max-w-[560px] text-[18px] leading-[1.45] text-slate-600 md:text-[20px]">

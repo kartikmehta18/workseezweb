@@ -72,11 +72,11 @@ function Agenda() {
 
 export default function ContactSection() {
   const reduceMotion = useReducedMotion();
-  const rise = (delay = 0) =>
+  const rise = (delay = 0, fade = true) =>
     reduceMotion
       ? {}
       : {
-          initial: { opacity: 0, y: 24 },
+          initial: fade ? { opacity: 0, y: 24 } : { y: 24 },
           animate: { opacity: 1, y: 0 },
           transition: { duration: 0.7, delay, ease: [0.2, 0.8, 0.2, 1] as const },
         };
@@ -86,7 +86,8 @@ export default function ContactSection() {
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[460px] bg-circuit" />
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[460px] bg-[linear-gradient(180deg,#fff_0%,rgba(255,255,255,0)_20%,rgba(255,255,255,0)_50%,#fff_100%)]" />
 
-      <motion.div {...rise()} className="relative flex flex-col items-center text-center">
+      {/* Slides in without a fade, so the heading is visible from the first paint instead of waiting for JavaScript. */}
+      <motion.div {...rise(0, false)} className="relative flex flex-col items-center text-center">
         <SectionBadge icon={Mail}>Contact</SectionBadge>
         <h1 className="mt-5 text-[36px] font-semibold leading-[1.08] tracking-[-0.04em] md:text-[48px]">
           Let&rsquo;s Talk About Your <span className="text-brand-red">Growth</span>

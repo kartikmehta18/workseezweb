@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  memo,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -191,8 +192,14 @@ function PostCard({
             {[0, 1, 2].map((i) => (
               <i key={i} className="block flex-1 overflow-hidden rounded-[3px] bg-white/40" style={{ height: 3 * K }}>
                 <i
-                  className={`block h-full bg-white ${
-                    i < seg ? "w-full" : i > seg ? "w-0" : active ? "w-0 animate-story-fill motion-reduce:w-[55%] motion-reduce:animate-none" : "w-[55%]"
+                  className={`block h-full w-full origin-left bg-white ${
+                    i < seg
+                      ? ""
+                      : i > seg
+                        ? "scale-x-0"
+                        : active
+                          ? "animate-story-fill motion-reduce:scale-x-[.55] motion-reduce:animate-none"
+                          : "scale-x-[.55]"
                   }`}
                 />
               </i>
@@ -291,6 +298,33 @@ function FlyingCard({ flyer, instant, onDone }: { flyer: Flyer; instant: boolean
 
 /* ------------------------------- Deck + wall stage ------------------------------ */
 
+/**
+ * The scrolling wall of past posts. Memoized so dragging the top card (which re-renders the stage on
+ * every pointer move) doesn't re-render all the tiles. Labels use a solid tint rather than a
+ * backdrop blur: the wall moves every frame, and dozens of moving blurs are costly on phones.
+ */
+const PhotoWall = memo(function PhotoWall({ tiles, wallRef }: { tiles: Tile[]; wallRef: RefObject<HTMLDivElement | null> }) {
+  return (
+    <div ref={wallRef} className="absolute top-[656px] flex will-change-transform xl:top-[664px]" style={{ left: -STRIDE, gap: TILE_GAP }}>
+      {[0, 1].flatMap((copy) =>
+        tiles.map((tile, i) => (
+          <div
+            key={`${copy}-${i}`}
+            aria-hidden={copy === 1}
+            className="relative flex-none overflow-hidden rounded-[22px] bg-white ring-1 ring-slate-200"
+            style={{ width: TILE_W, height: TILE_H }}
+          >
+            <SlideMedia slide={tile.slide} alt={copy === 0 ? tile.label : ""} sizes={`${TILE_W}px`} fit="object-contain object-top" />
+            <span className="absolute left-2.5 top-2.5 whitespace-nowrap rounded-full bg-brand-navy/75 px-2.5 py-[5px] text-[13px] font-semibold text-white">
+              {tile.label}
+            </span>
+          </div>
+        )),
+      )}
+    </div>
+  );
+});
+
 function SwipeStage({ className }: { className: string }) {
   const reduceMotion = useReducedMotion() ?? false;
   const [top, setTop] = useState(0);
@@ -313,20 +347,30 @@ function SwipeStage({ className }: { className: string }) {
   }, [top]);
 
   // Photo wall: constant-speed marquee driven by rAF so we know where each tile is.
+  // The loop only runs while the stage is on screen, so it costs nothing once the hero is scrolled past.
   useEffect(() => {
-    if (reduceMotion) return;
+    const stage = stageRef.current;
+    if (reduceMotion || !stage) return;
     const loop = tiles.length * STRIDE;
-    let last = performance.now();
+    let last = 0;
     let frame = 0;
     const tick = (now: number) => {
-      const dt = Math.min(64, now - last);
+      const dt = last ? Math.min(64, now - last) : 0;
       last = now;
       wallPos.current = (wallPos.current + (dt * WALL_SPEED) / 1000) % loop;
       if (wallRef.current) wallRef.current.style.transform = `translate3d(${-wallPos.current}px,0,0)`;
       frame = requestAnimationFrame(tick);
     };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    const io = new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(frame);
+      last = 0;
+      if (entry.isIntersecting) frame = requestAnimationFrame(tick);
+    });
+    io.observe(stage);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(frame);
+    };
   }, [reduceMotion, tiles.length]);
 
   const swipe = useCallback(
@@ -428,24 +472,7 @@ function SwipeStage({ className }: { className: string }) {
 
   return (
     <div ref={stageRef} className={`select-none ${className}`}>
-      {/* Photo wall */}
-      <div ref={wallRef} className="absolute top-[656px] flex will-change-transform xl:top-[664px]" style={{ left: -STRIDE, gap: TILE_GAP }}>
-        {[0, 1].flatMap((copy) =>
-          tiles.map((tile, i) => (
-            <div
-              key={`${copy}-${i}`}
-              aria-hidden={copy === 1}
-              className="relative flex-none overflow-hidden rounded-[22px] bg-white ring-1 ring-slate-200"
-              style={{ width: TILE_W, height: TILE_H }}
-            >
-              <SlideMedia slide={tile.slide} alt={copy === 0 ? tile.label : ""} sizes={`${TILE_W}px`} fit="object-contain object-top" />
-              <span className="absolute left-2.5 top-2.5 whitespace-nowrap rounded-full bg-brand-navy/45 px-2.5 py-[5px] text-[13px] font-semibold text-white backdrop-blur-[6px]">
-                {tile.label}
-              </span>
-            </div>
-          )),
-        )}
-      </div>
+      <PhotoWall tiles={tiles} wallRef={wallRef} />
 
       {/* Card deck */}
       <div

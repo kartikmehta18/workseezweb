@@ -16,22 +16,24 @@ type Carousel = {
   title: string;
   author: string;
   avatar?: string;
-  href: string;
+  /** The original LinkedIn post, when there is one to link to. */
+  href?: string;
 };
 
-const post = (activityId: string) => `https://www.linkedin.com/feed/update/urn:li:activity:${activityId}/`;
-
-// The client carousels from the home page "Client Results" section. Pages were saved from each
-// LinkedIn post's document viewer (1035×1293) and stored as 800px WebP.
+// Client carousels, rendered from their PDFs (810×1012) to 800px WebP. Ordered so one author's decks don't sit side by side.
 const carousels: Carousel[] = [
-  { slug: "production-ai-layers", pages: 12, title: "10 layers behind every production AI system", author: "Anjali Viramgama", avatar: "/clients/anjali-viramgama.jpg", href: post("7513213579118977024") },
-  { slug: "tokenomics", pages: 11, title: "Tokenomics: the hidden currency of AI", author: "Anjali Viramgama", avatar: "/clients/anjali-viramgama.jpg", href: post("7515746526992732160") },
-  { slug: "llm-training-pipeline", pages: 10, title: "The complete LLM training pipeline", author: "Anup Karumanchi", avatar: "/clients/anup-karumanchi.jpg", href: post("7489950689989668864") },
-  { slug: "ai-pilot-to-production", pages: 15, title: "From AI pilot to production", author: "Gautami Nadkarni", avatar: "/clients/gautami-nadkarni.jpg", href: post("7470465646003404800") },
-  { slug: "end-to-end-ml-projects", pages: 9, title: "10 end-to-end ML projects", author: "Umang Chaudhary", avatar: "/clients/umang.jpg", href: post("7533146064497950720") },
-  { slug: "software-engineering-channels", pages: 13, title: "15 YouTube channels to learn software engineering", author: "Anjali Viramgama", avatar: "/clients/anjali-viramgama.jpg", href: post("7498349624781529089") },
-  { slug: "college-dsa-balance", pages: 14, title: "How to balance college, DSA, projects and internships", author: "Anjali Viramgama", avatar: "/clients/anjali-viramgama.jpg", href: post("7491848762374488065") },
-  { slug: "ai-and-creativity", pages: 13, title: "AI and creativity: friends or foes?", author: "Rushika Rai", href: post("7444084351480336384") },
+  { slug: "agentic-ai-weekend-projects", pages: 12, title: "Top 10 agentic AI projects to build this weekend", author: "Anjali Viramgama", avatar: "/clients/anjali-viramgama.jpg" },
+  { slug: "ai-feature-worth-building", pages: 10, title: "How I decide if an AI feature is actually worth building", author: "Shania", avatar: "/clients/shania.jpg" },
+  { slug: "ai-engineering-projects", pages: 17, title: "15 AI engineering projects that build real-world skills", author: "Anurag Karuparti", avatar: "/clients/anurag-karuparti.jpg" },
+  { slug: "ai-certifications", pages: 12, title: "10 AI certifications every job seeker should know in 2026–27", author: "Nikita Chepuri", avatar: "/clients/nikita-chepuri.jpg" },
+  { slug: "product-manager-types", pages: 15, title: "12 types of product managers and the core skills for each", author: "Shania", avatar: "/clients/shania.jpg" },
+  { slug: "ai-agents-lead-generation", pages: 7, title: "AI agents for lead generation using Claude Code", author: "Denis Panjuta", avatar: "/clients/denis-panjuta.jpg" },
+  { slug: "data-youtube-channels", pages: 12, title: "20 YouTube channels every data professional should follow", author: "Abhisek Sahu", avatar: "/clients/abhisek-sahu.jpg" },
+  { slug: "stop-learning-coding-skills", pages: 10, title: "Stop learning these coding skills in 2026", author: "Anjali Viramgama", avatar: "/clients/anjali-viramgama.jpg" },
+  { slug: "us-resume-mistakes", pages: 14, title: "12 things you should never include on your US résumé", author: "Rudra Roy Choudhury" },
+  { slug: "dsa-practice-platforms", pages: 13, title: "20 best platforms to practice DSA", author: "Poornachandra Kongara", avatar: "/clients/chandu-kongara.jpg" },
+  { slug: "pm-templates", pages: 12, title: "20 free product management templates every PM needs", author: "Shania", avatar: "/clients/shania.jpg" },
+  { slug: "aiml-interview-projects", pages: 10, title: "5 AI/ML projects you can demo in a job interview", author: "Umang Chaudhary", avatar: "/clients/umang.jpg" },
 ];
 
 const pageSrc = (slug: string, page: number) => `/work/carousels/${slug}/${String(page).padStart(2, "0")}.webp`;
@@ -123,15 +125,17 @@ function CarouselCard({ carousel }: { carousel: Carousel }) {
           </p>
           <p className="mt-1 text-[15px] leading-[1.35] text-slate-600">{carousel.title}</p>
         </div>
-        <a
-          href={carousel.href}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`View “${carousel.title}” on LinkedIn`}
-          className="grid size-8 flex-none place-items-center rounded-full bg-slate-100 text-brand-navy transition-colors hover:bg-brand-navy hover:text-white"
-        >
-          <ArrowUpRight className="size-4" />
-        </a>
+        {carousel.href && (
+          <a
+            href={carousel.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`View “${carousel.title}” on LinkedIn`}
+            className="grid size-8 flex-none place-items-center rounded-full bg-slate-100 text-brand-navy transition-colors hover:bg-brand-navy hover:text-white"
+          >
+            <ArrowUpRight className="size-4" />
+          </a>
+        )}
       </div>
     </article>
   );

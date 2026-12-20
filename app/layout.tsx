@@ -33,8 +33,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <SmoothScroll>{children}</SmoothScroll>
-        {/* Frosted fade fixed to the bottom of the screen on every page. */}
-        <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-50 h-18 backdrop-blur-sm mask-t-from-30%" />
+        {/* Fade fixed to the bottom of the screen on every page: frosted on larger screens, a plain
+            white fade on phones, where re-blurring the page on every scroll frame is costly. */}
+        <div
+          aria-hidden
+          className="pointer-events-none fixed inset-x-0 bottom-0 z-50 h-18 bg-linear-to-t from-white/70 to-transparent mask-t-from-30% md:bg-none md:backdrop-blur-sm"
+        />
       </body>
     </html>
   );

@@ -1,4 +1,14 @@
+import { useSyncExternalStore } from "react";
 import Image from "next/image";
+
+/** True when the visitor has asked to save data (Chrome/Android "Lite mode", Data Saver). */
+const noSubscribe = () => () => {};
+const useSaveData = () =>
+  useSyncExternalStore(
+    noSubscribe,
+    () => !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData,
+    () => false,
+  );
 
 /**
  * Post samples in public/heroslide, converted from the original GIFs (≈31 MB) to
@@ -59,6 +69,8 @@ export function SlideMedia({
   fit?: string;
   priority?: boolean;
 }) {
+  // With Data Saver on, the still stays and no video is downloaded.
+  const saveData = useSaveData();
   return (
     <>
       <Image
@@ -70,7 +82,7 @@ export function SlideMedia({
         draggable={false}
         className={`pointer-events-none select-none ${fit}`}
       />
-      {play && slide.video && (
+      {play && slide.video && !saveData && (
         <video
           key={slide.video}
           src={slide.video}

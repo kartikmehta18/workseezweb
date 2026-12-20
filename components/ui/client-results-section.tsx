@@ -1,37 +1,50 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { motion, useReducedMotion } from "motion/react";
-import { ChevronLeft, ChevronRight, Trophy } from "lucide-react";
+import { motion, useInView, useReducedMotion } from "motion/react";
+import Image from "next/image";
+import { ChevronLeft, ChevronRight, Play, Trophy } from "lucide-react";
 import SectionBadge from "@/components/ui/section-badge";
+import { slides } from "@/components/ui/slide-media";
 
-/* "Results our clients love" — two carousels of live client posts: Instagram reels, then LinkedIn posts. */
+/* "Results our clients love" — two rows of client work: Instagram reels, then LinkedIn post recordings. */
 
-/* Client reels, shown as live Instagram embeds (header, player, likes and comments). Order = display order. */
-const instagramReels = [
-  "https://www.instagram.com/reel/Dbnv5-XNvG2/",
-  "https://www.instagram.com/reel/Db8dTtUtAbW/",
-  "https://www.instagram.com/reel/DgNfSfgp55u/",
-  "https://www.instagram.com/reel/DfkvfXQSU80/",
-  "https://www.instagram.com/reel/Df3IZfQN0IU/",
-  "https://www.instagram.com/reel/Dc_dm1LhH6J/",
-  "https://www.instagram.com/reel/DfCxRMfTdiu/",
-  "https://www.instagram.com/reel/DeuL8TETp2x/",
-  "https://www.instagram.com/reel/DcytJPaTdoC/",
-  "https://www.instagram.com/reel/DgQCjfOzP6a/",
+/*
+ * Client reels. Each card shows the reel's cover and becomes the live Instagram embed (player, likes,
+ * comments) when tapped. Embeds are heavy, so none load with the page. Order = display order.
+ */
+const instagramReels: { url: string; poster?: string }[] = [
+  { url: "https://www.instagram.com/reel/Dbnv5-XNvG2/", poster: slides.reelJobs.poster },
+  { url: "https://www.instagram.com/reel/Db8dTtUtAbW/", poster: slides.reelRag.poster },
+  { url: "https://www.instagram.com/reel/DgNfSfgp55u/", poster: slides.reelDataEngineer.poster },
+  { url: "https://www.instagram.com/reel/DfkvfXQSU80/", poster: slides.reelSql.poster },
+  { url: "https://www.instagram.com/reel/Df3IZfQN0IU/", poster: slides.reelPipeline.poster },
+  { url: "https://www.instagram.com/reel/Dc_dm1LhH6J/", poster: slides.reelCertifications.poster },
+  { url: "https://www.instagram.com/reel/DfCxRMfTdiu/" },
+  { url: "https://www.instagram.com/reel/DeuL8TETp2x/", poster: slides.reelMicrosoft.poster },
+  { url: "https://www.instagram.com/reel/DcytJPaTdoC/", poster: slides.reelRoleSkills.poster },
+  { url: "https://www.instagram.com/reel/DgQCjfOzP6a/", poster: slides.reelRoadmap.poster },
 ];
 
-/* Client LinkedIn posts, shown as live LinkedIn embeds (author, post, media, reactions). Any post link works. */
-const linkedinPosts = [
-  "https://www.linkedin.com/feed/update/urn:li:activity:7513213579118977024/",
-  "https://www.linkedin.com/feed/update/urn:li:activity:7515746526992732160/",
-  "https://www.linkedin.com/feed/update/urn:li:activity:7498349624781529089/",
-  "https://www.linkedin.com/feed/update/urn:li:activity:7491848762374488065/",
-  "https://www.linkedin.com/feed/update/urn:li:activity:7533146064497950720/",
-  "https://www.linkedin.com/feed/update/urn:li:activity:7489950689989668864/",
-  "https://www.linkedin.com/feed/update/urn:li:activity:7470465646003404800/",
-  "https://www.linkedin.com/feed/update/urn:li:activity:7444084351480336384/",
-];
+/* Clients whose LinkedIn post recordings live in public/client-results as <client>-<n>.mp4. */
+const clients = {
+  abhisek: "Abhisek Sahu",
+  denis: "Denis Panjuta",
+  greg: "Greg Coquillo",
+  jean: "Jean Lee",
+  matthew: "Matthew Coombs",
+  shalini: "Shalini Goyal",
+  sohan: "Sohan Sethi",
+  sumit: "Sumit Gupta",
+} as const;
+
+/* LinkedIn post recordings in display order: shuffled once, never the same client twice in a row. */
+const linkedinVideos = (
+  "sumit-2 jean-4 sohan-5 sumit-1 sohan-8 abhisek-1 jean-1 matthew-4 sumit-5 sohan-3 shalini-2 denis-4 abhisek-2 sohan-7 " +
+  "abhisek-8 greg-1 denis-3 matthew-3 denis-1 matthew-6 jean-3 sumit-7 sohan-6 sumit-6 shalini-4 greg-3 abhisek-6 jean-6 " +
+  "greg-4 jean-5 sumit-8 denis-5 abhisek-3 matthew-5 shalini-5 abhisek-7 greg-5 jean-7 shalini-1 abhisek-5 matthew-1 denis-6 " +
+  "shalini-6 sumit-3 sohan-1 abhisek-4 jean-2 sumit-4 sohan-2 greg-2 sohan-4 shalini-3 matthew-2 denis-2"
+).split(" ");
 
 const ARROW_BG = "bg-brand-navy hover:bg-brand-navy-light";
 const GAP = 20;
@@ -47,22 +60,43 @@ function instagramEmbed(url: string) {
   return `https://www.instagram.com/${m[1] === "reels" ? "reel" : m[1]}/${m[2]}/embed/`;
 }
 
-/** LinkedIn post link (feed/update URN or /posts/…-activity-ID-…) → its embed page. */
-function linkedinEmbed(url: string) {
-  const m = decodeURIComponent(url).match(/(activity|ugcPost|share)[:-](\d{15,})/);
-  if (!m) return null;
-  return `https://www.linkedin.com/embed/feed/update/urn:li:${m[1]}:${m[2]}`;
-}
-
 /* ----------------------------------- Cards ----------------------------------- */
 
 function Loading() {
   return <div aria-hidden className="absolute inset-0 animate-pulse bg-black/[.04]" />;
 }
 
-/** The reel's own Instagram embed, fully interactive. Height follows the size Instagram reports. */
-function InstagramCard({ url }: { url: string }) {
-  const src = instagramEmbed(url);
+/** The reel's cover; tapping it swaps in the reel's own Instagram embed, fully interactive. */
+function InstagramCard({ url, poster }: { url: string; poster?: string }) {
+  const [open, setOpen] = useState(false);
+  if (!instagramEmbed(url)) return null;
+
+  return (
+    <article className={`${CARD} w-[326px] md:w-[350px]`}>
+      {open ? (
+        <InstagramEmbed url={url} />
+      ) : (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="Play this Instagram reel"
+          className="group relative block aspect-[9/16] w-full cursor-pointer overflow-hidden rounded-[15px] bg-brand-navy"
+        >
+          {poster && <Image src={poster} alt="" fill sizes="350px" draggable={false} className="object-cover" />}
+          <span className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0)_55%,rgba(0,0,0,.6)_100%)]" />
+          <span className="absolute left-1/2 top-1/2 grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-black/50 text-white transition-[scale,background-color] duration-300 group-hover:scale-110 group-hover:bg-black/65">
+            <Play className="ml-1 size-7 fill-white" strokeWidth={0} />
+          </span>
+          <span className="absolute inset-x-0 bottom-4 text-center text-[14px] font-semibold text-white">Tap to watch on Instagram</span>
+        </button>
+      )}
+    </article>
+  );
+}
+
+/** Instagram's embed page for the reel. Height follows the size Instagram reports. */
+function InstagramEmbed({ url }: { url: string }) {
+  const src = instagramEmbed(url)!;
   const frame = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState<number | null>(null);
 
@@ -82,45 +116,56 @@ function InstagramCard({ url }: { url: string }) {
     return () => window.removeEventListener("message", onMessage);
   }, []);
 
-  if (!src) return null;
-
   return (
-    <article className={`${CARD} w-[326px] md:w-[350px]`}>
-      <div className="relative overflow-hidden rounded-[15px] bg-white" style={{ height: height ?? 640 }}>
-        {height === null && <Loading />}
-        <iframe
-          ref={frame}
-          src={src}
-          title="Instagram reel"
-          loading="lazy"
-          scrolling="no"
-          allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write"
-          allowFullScreen
-          className="relative block size-full border-0"
-        />
-      </div>
-    </article>
+    <div className="relative overflow-hidden rounded-[15px] bg-white" style={{ height: height ?? 640 }}>
+      {height === null && <Loading />}
+      <iframe
+        ref={frame}
+        src={src}
+        title="Instagram reel"
+        scrolling="no"
+        allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write"
+        allowFullScreen
+        className="relative block size-full border-0"
+      />
+    </div>
   );
 }
 
-/** The post's own LinkedIn embed, fully interactive. LinkedIn doesn't report its height, so long posts scroll inside the card. */
-function LinkedInCard({ url }: { url: string }) {
-  const src = linkedinEmbed(url);
+/**
+ * A silent, looping recording of a client's LinkedIn post. The file loads the first time the card
+ * comes into view (cards scrolled out of the row stay unloaded) and plays only while on screen.
+ */
+function LinkedInVideoCard({ id }: { id: string }) {
+  const reduceMotion = useReducedMotion();
+  const video = useRef<HTMLVideoElement>(null);
+  const seen = useInView(video, { once: true });
+  const onScreen = useInView(video, { amount: 0.5 });
   const [loaded, setLoaded] = useState(false);
-  if (!src) return null;
+  const client = clients[id.split("-")[0] as keyof typeof clients];
+
+  useEffect(() => {
+    const el = video.current;
+    if (!el || !seen) return;
+    if (onScreen && !reduceMotion) el.play().catch(() => {});
+    else el.pause();
+  }, [seen, onScreen, reduceMotion]);
 
   return (
-    <article className={`${CARD} w-[326px] md:w-[420px]`}>
-      <div className="relative h-[560px] overflow-hidden rounded-[15px] bg-white md:h-[600px]">
+    <article className={`${CARD} w-[280px] md:w-[300px]`}>
+      <div className="relative aspect-[1016/1460] overflow-hidden rounded-[15px] bg-white">
         {!loaded && <Loading />}
-        <iframe
-          src={src}
-          title="LinkedIn post"
-          loading="lazy"
-          onLoad={() => setLoaded(true)}
-          allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write"
-          allowFullScreen
-          className="relative block size-full border-0"
+        <video
+          ref={video}
+          src={seen ? `/client-results/${id}.mp4` : undefined}
+          aria-label={`${client}'s LinkedIn post`}
+          muted
+          loop
+          playsInline
+          preload="auto"
+          controls={!!reduceMotion}
+          onLoadedData={() => setLoaded(true)}
+          className="relative block size-full object-cover"
         />
       </div>
     </article>
@@ -129,7 +174,8 @@ function LinkedInCard({ url }: { url: string }) {
 
 /* ------------------------------------ Row ------------------------------------ */
 
-function ResultRow({ children }: { children: ReactNode }) {
+/** Horizontal, swipeable row of cards with arrow buttons and edge fades. Also used on the Work page (also on #f4f4f4). */
+export function ResultRow({ children }: { children: ReactNode }) {
   const reduceMotion = useReducedMotion();
   const track = useRef<HTMLDivElement>(null);
   // Whether there is more to scroll toward each side; drives the arrows and edge fades.
@@ -158,8 +204,16 @@ function ResultRow({ children }: { children: ReactNode }) {
     el.scrollBy({ left: dir * (card.offsetWidth + GAP), behavior: reduceMotion ? "auto" : "smooth" });
   };
 
-  const FADE = 72;
-  const mask = `linear-gradient(90deg, ${more.start ? "transparent" : "#000"} 0, #000 ${FADE}px, #000 calc(100% - ${FADE}px), ${more.end ? "transparent" : "#000"} 100%)`;
+  // Edge fades are gradient overlays in the section background (#f4f4f4) rather than a mask on the
+  // track: a mask over scrolling video and iframes forces the browser to re-composite every frame.
+  const fade = (side: "start" | "end") => (
+    <span
+      aria-hidden
+      className={`pointer-events-none absolute inset-y-0 w-[72px] from-[#f4f4f4] to-transparent transition-opacity duration-200 ${
+        side === "start" ? "left-0 bg-linear-to-r" : "right-0 bg-linear-to-l"
+      } ${more[side] ? "opacity-100" : "opacity-0"}`}
+    />
+  );
 
   const arrow = (dir: -1 | 1, show: boolean) => (
     <button
@@ -181,10 +235,12 @@ function ResultRow({ children }: { children: ReactNode }) {
         ref={track}
         onScroll={update}
         className="flex items-start overflow-x-auto py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        style={{ gap: GAP, maskImage: mask, WebkitMaskImage: mask }}
+        style={{ gap: GAP }}
       >
         {children}
       </div>
+      {fade("start")}
+      {fade("end")}
       {arrow(-1, more.start)}
       {arrow(1, more.end)}
     </div>
@@ -215,13 +271,13 @@ export default function ClientResultsSection() {
 
       <motion.div {...rise(0.1)} className="mx-auto mt-12 flex max-w-[1120px] flex-col gap-5 px-6">
         <ResultRow>
-          {instagramReels.map((url) => (
-            <InstagramCard key={url} url={url} />
+          {instagramReels.map((reel) => (
+            <InstagramCard key={reel.url} url={reel.url} poster={reel.poster} />
           ))}
         </ResultRow>
         <ResultRow>
-          {linkedinPosts.map((url) => (
-            <LinkedInCard key={url} url={url} />
+          {linkedinVideos.map((id) => (
+            <LinkedInVideoCard key={id} id={id} />
           ))}
         </ResultRow>
       </motion.div>

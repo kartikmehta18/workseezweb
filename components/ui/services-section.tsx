@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, type ComponentType } from "react";
-import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
+import { motion, useInView, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
 import { CircleCheck, Film } from "lucide-react";
 import SectionBadge from "@/components/ui/section-badge";
 import BookCallButton from "@/components/ui/book-call-button";
@@ -210,6 +210,10 @@ const services: Service[] = [
 
 function ServiceCard({ service, index, progress }: { service: Service; index: number; progress: MotionValue<number> }) {
   const reduceMotion = useReducedMotion() ?? false;
+  // Icon loops run only while the icon is on screen.
+  const iconRef = useRef<HTMLDivElement>(null);
+  const iconInView = useInView(iconRef);
+  const still = reduceMotion || !iconInView;
   // Cards further down the stack shrink a little as later ones slide over them.
   const targetScale = 1 - (services.length - 1 - index) * 0.04;
   const scale = useTransform(progress, [index / services.length, 1], [1, targetScale]);
@@ -223,8 +227,9 @@ function ServiceCard({ service, index, progress }: { service: Service; index: nu
         className="grid gap-3 rounded-[20px] bg-white p-3 shadow-[0_24px_60px_-40px_rgba(6,17,40,.45)] ring-1 ring-slate-200/80 md:grid-cols-2 md:gap-0"
       >
         <div className={`grid min-h-56 place-items-center rounded-lg bg-slate-100 md:min-h-[320px] ${flip ? "md:order-2" : ""}`}>
-          <div className="size-40 md:size-52">
-            <Icon still={reduceMotion} />
+          <div ref={iconRef} className="size-40 md:size-52">
+            {/* Remounting on `still` stops the loops: motion keeps a running repeat going if `animate` just becomes undefined. */}
+            <Icon key={still ? "still" : "live"} still={still} />
           </div>
         </div>
         <div className="flex flex-col justify-center px-5 pb-5 pt-4 sm:px-8 sm:pb-8 md:p-10">

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
 import { MapPin } from "lucide-react";
 import grid from "@/components/ui/world-map-grid.json";
 
@@ -136,8 +136,8 @@ function layoutPins(anchors: Pt[]): Pt[] {
 
 function ClientAvatar({ client, sizes }: { client: MapClient; sizes: string }) {
   if (client.avatar) {
-    // Photos are small (192px) already; served as-is, so a replaced file shows up without a stale optimizer cache.
-    return <Image src={client.avatar} alt="" fill sizes={sizes} unoptimized draggable={false} className="object-cover" />;
+    // Resized by the image optimizer (192px sources, shown at 25–44px). Rename a file when replacing a photo so caches pick it up.
+    return <Image src={client.avatar} alt="" fill sizes={sizes} draggable={false} className="object-cover" />;
   }
   return (
     <span aria-hidden className="grid size-full place-items-center bg-linear-to-br from-brand-navy-light to-brand-navy font-semibold uppercase text-white">
@@ -316,7 +316,10 @@ export function WorldMap({
   const [hoveredLocation, setHoveredLocation] = useState<string | null>(null);
   const [openPin, setOpenPin] = useState<number | null>(null);
   const reduceMotion = useReducedMotion();
-  const animate = loop && !reduceMotion;
+  // Arc and pulse loops run only while the map is on screen.
+  const mapRef = useRef<HTMLDivElement>(null);
+  const inView = useInView(mapRef);
+  const animate = loop && !reduceMotion && inView;
 
   // Tap outside or Escape closes the open card (touch has no hover-out).
   useEffect(() => {
@@ -374,7 +377,8 @@ export function WorldMap({
   const fullCycleDuration = totalAnimationTime + pauseTime;
 
   return (
-    <div className="@container relative w-full select-none bg-white font-sans" style={{ aspectRatio: `${grid.width} / ${grid.height}` }}>
+    <div ref={mapRef} className="@container relative w-full select-none bg-white font-sans" style={{ aspectRatio: `${grid.width} / ${grid.height}` }}>
+      {/* Near the bottom of the page, so it loads lazily rather than competing with the hero. */}
       <Image
         src="/world-map.svg"
         className="pointer-events-none size-full select-none object-contain [mask-image:linear-gradient(to_bottom,transparent,white_10%,white_90%,transparent)]"
@@ -382,7 +386,6 @@ export function WorldMap({
         width={1056}
         height={Math.round((1056 * grid.height) / grid.width)}
         draggable={false}
-        priority
       />
 
       <svg viewBox={`0 0 ${VB_W} ${VB_H}`} className="absolute inset-0 size-full" preserveAspectRatio="xMidYMid meet">
@@ -450,8 +453,8 @@ export function WorldMap({
               whileHover={{ scale: 1.2 }}
               transition={{ type: "spring", stiffness: 400, damping: 10 }}
             >
-              <circle cx={point.x} cy={point.y} r="3" fill={lineColor} filter="url(#glow)" className="drop-shadow-lg" />
-              {!reduceMotion && (
+              <circle cx={point.x} cy={point.y} r="3" fill={lineColor} filter="url(#glow)" />
+              {animate && (
                 <circle cx={point.x} cy={point.y} r="3" fill={lineColor} opacity="0.5">
                   <animate attributeName="r" from="3" to="12" dur="2s" begin={`${point.delay}s`} repeatCount="indefinite" />
                   <animate attributeName="opacity" from="0.6" to="0" dur="2s" begin={`${point.delay}s`} repeatCount="indefinite" />

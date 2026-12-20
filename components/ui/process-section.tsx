@@ -304,9 +304,9 @@ export default function ProcessSection() {
                   {on && autoplay && (
                     <motion.span
                       key={`progress-${i}`}
-                      className="absolute bottom-0 left-0 h-[3px] bg-brand-red"
-                      initial={{ width: "0%" }}
-                      animate={{ width: "100%" }}
+                      className="absolute bottom-0 left-0 h-[3px] w-full origin-left bg-brand-red"
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: 1 }}
                       transition={{ duration: STEP_MS / 1000, ease: "linear" }}
                       onAnimationComplete={() => setActive((a) => (a + 1) % steps.length)}
                     />

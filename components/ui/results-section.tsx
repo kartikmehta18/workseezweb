@@ -141,6 +141,7 @@ function PhoneMockup() {
   // Only play video and swipe reels while the phone is on screen.
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { margin: "200px 0px" });
+  const floating = !reduceMotion && inView;
 
   // Cursor tilt: the phone leans toward the pointer, smoothed with a spring.
   const tiltX = useSpring(0, { stiffness: 120, damping: 18 });
@@ -175,17 +176,18 @@ function PhoneMockup() {
       {HAND_SRC && <Image src={HAND_SRC} alt="" fill sizes="420px" className="pointer-events-none object-contain object-bottom" />}
 
       {/* Soft floor shadow that breathes with the float. */}
+      {/* The float loops only while the phone is on screen; off screen it settles at rest, which also stops the loop. */}
       <motion.span
         aria-hidden
         className="absolute bottom-6 h-8 w-56 rounded-[50%] bg-brand-navy/25 blur-xl"
-        animate={reduceMotion ? undefined : { scaleX: [1, 0.86, 1], opacity: [0.9, 0.6, 0.9] }}
-        transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+        animate={floating ? { scaleX: [1, 0.86, 1], opacity: [0.9, 0.6, 0.9] } : { scaleX: 1, opacity: 0.9 }}
+        transition={floating ? { duration: 6, repeat: Infinity, ease: "easeInOut" } : { duration: 0.4 }}
       />
 
       <motion.div
         style={{ rotateX: tiltX, rotateY: tiltY, transformStyle: "preserve-3d" }}
-        animate={reduceMotion ? undefined : { y: [0, -14, 0], rotateZ: [-2, 1, -2] }}
-        transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+        animate={floating ? { y: [0, -14, 0], rotateZ: [-2, 1, -2] } : { y: 0, rotateZ: -2 }}
+        transition={floating ? { duration: 6, repeat: Infinity, ease: "easeInOut" } : { duration: 0.4 }}
         className="relative h-[600px] w-[292px]"
       >
         {/* Side buttons */}
